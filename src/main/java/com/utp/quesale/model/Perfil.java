@@ -22,17 +22,16 @@ public class Perfil {
     @JoinColumn(name = "estudiante_id", nullable = false, unique = true)
     private Estudiante estudiante;
 
-    @NotBlank
-    @Column(nullable = false, length = 100)
+    @Size(max = 100)
+    @Column(length = 100)
     private String carrera;
 
-    @NotNull
     @Min(1)
-    @Max(10)
-    @Column(nullable = false)
+    @Max(12)
     private Integer ciclo;
 
-    @Column(length = 300)
+    @Size(max = 500)
+    @Column(length = 500)
     private String descripcion;
 
     @Enumerated(EnumType.STRING)
