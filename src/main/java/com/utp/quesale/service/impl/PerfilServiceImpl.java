@@ -1,6 +1,5 @@
 package com.utp.quesale.service.impl;
 
-import com.google.common.collect.ImmutableList;
 import com.utp.quesale.dao.EstudianteDao;
 import com.utp.quesale.dao.HabilidadDao;
 import com.utp.quesale.dao.InteresDao;
@@ -10,6 +9,7 @@ import com.utp.quesale.dto.PerfilRequest;
 import com.utp.quesale.dto.PerfilRespuesta;
 import com.utp.quesale.exception.RecursoNoEncontradoException;
 import com.utp.quesale.exception.ReglaNegocioException;
+import com.utp.quesale.mapper.PerfilMapper;
 import com.utp.quesale.model.Estudiante;
 import com.utp.quesale.model.Habilidad;
 import com.utp.quesale.model.Interes;
@@ -17,7 +17,6 @@ import com.utp.quesale.model.Perfil;
 import com.utp.quesale.model.Visibilidad;
 import com.utp.quesale.service.PerfilService;
 import java.util.Collection;
-import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -57,7 +56,7 @@ public class PerfilServiceImpl implements PerfilService {
 
     @Override
     public PerfilRespuesta obtenerPropio(Long estudianteId) {
-        return completo(perfilDe(estudianteId));
+        return PerfilMapper.completo(perfilDe(estudianteId));
     }
 
     @Override
@@ -70,7 +69,7 @@ public class PerfilServiceImpl implements PerfilService {
         perfil.setIntereses(new HashSet<>(elegidos(solicitud.interesIds(), intereses::buscarPorIds, "interes")));
         perfil.setHabilidades(new HashSet<>(elegidos(solicitud.habilidadIds(), habilidades::buscarPorIds,
                 "habilidad")));
-        return completo(perfiles.guardar(perfil));
+        return PerfilMapper.completo(perfiles.guardar(perfil));
     }
 
     @Override
@@ -79,21 +78,21 @@ public class PerfilServiceImpl implements PerfilService {
         Perfil perfil = perfilDe(estudianteId);
         boolean propio = solicitanteId.equals(estudianteId);
         if (perfil.getVisibilidad() == Visibilidad.PRIVADO && !propio) {
-            return reducido(perfil);
+            return PerfilMapper.reducido(perfil);
         }
-        return completo(perfil);
+        return PerfilMapper.completo(perfil);
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<ItemCatalogo> intereses() {
-        return ordenados(intereses.listar(), Interes::getId, Interes::getNombre);
+        return PerfilMapper.ordenados(intereses.listar(), Interes::getId, Interes::getNombre);
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<ItemCatalogo> habilidades() {
-        return ordenados(habilidades.listar(), Habilidad::getId, Habilidad::getNombre);
+        return PerfilMapper.ordenados(habilidades.listar(), Habilidad::getId, Habilidad::getNombre);
     }
 
     private Perfil perfilDe(Long estudianteId) {
@@ -116,27 +115,5 @@ public class PerfilServiceImpl implements PerfilService {
             throw new ReglaNegocioException("Alguno de los " + tipo + "s elegidos no existe");
         }
         return encontrados;
-    }
-
-    private PerfilRespuesta completo(Perfil perfil) {
-        Estudiante e = perfil.getEstudiante();
-        return new PerfilRespuesta(e.getId(), e.getNombres(), e.getApellidos(), e.getUniversidad().getNombre(),
-                perfil.getCarrera(), perfil.getCiclo(), perfil.getDescripcion(), perfil.getVisibilidad(),
-                ordenados(perfil.getIntereses(), Interes::getId, Interes::getNombre),
-                ordenados(perfil.getHabilidades(), Habilidad::getId, Habilidad::getNombre), false);
-    }
-
-    private PerfilRespuesta reducido(Perfil perfil) {
-        Estudiante e = perfil.getEstudiante();
-        return new PerfilRespuesta(e.getId(), e.getNombres(), e.getApellidos(), e.getUniversidad().getNombre(),
-                null, null, null, Visibilidad.PRIVADO, List.of(), List.of(), true);
-    }
-
-    private static <T> List<ItemCatalogo> ordenados(Collection<T> elementos, Function<T, Long> id,
-                                                    Function<T, String> nombre) {
-        return elementos.stream()
-                .map(x -> new ItemCatalogo(id.apply(x), nombre.apply(x)))
-                .sorted(Comparator.comparing(ItemCatalogo::nombre))
-                .collect(ImmutableList.toImmutableList());
     }
 }
