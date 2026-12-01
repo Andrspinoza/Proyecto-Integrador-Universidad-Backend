@@ -1,14 +1,46 @@
+
+# ── Java / Maven ─────────────────────────────────────────────────────────────
 target/
-!.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
+.mvn/wrapper/maven-wrapper.jar
+HELP.md
+*.log
+
+
+# ── IDEs ─────────────────────────────────────────────────────────────────────
 .idea/
 *.iml
+*.iws
+*.ipr
 .vscode/
-.classpath
-.project
 .settings/
-*.log
-logs/
-application-local.properties
+.project
+.classpath
+.factorypath
+.sts4-cache/
+.apt_generated/
+nbproject/private/
+
+# ── Secretos y configuración local ───────────────────────────────────────────
 .env
-*.env
-HELP.md
+.env.*
+!.env.example
+application-local.properties
+infra/terraform/.terraform/
+infra/terraform/*.tfstate
+infra/terraform/*.tfstate.*
+infra/terraform/*.tfvars
+!infra/terraform/*.tfvars.example
+infra/ansible/inventory.ini
+infra/ansible/group_vars/all/local.yml
+infra/k8s/overlays/*/secrets.env
+
+# ── Sistema operativo ────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ── Logs y configuración local en la raíz ──
+logs/
+/application.properties

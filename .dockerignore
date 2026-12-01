@@ -1,0 +1,12 @@
+.git
+.github
+.idea
+.vscode
+target
+docs
+infra
+*.md
+.env
+.env.*
+**/application-local.properties
+compose.yaml

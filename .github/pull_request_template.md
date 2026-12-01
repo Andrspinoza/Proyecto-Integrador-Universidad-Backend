@@ -19,7 +19,7 @@ Closes #
 
 ## Checklist
 
-- [ ] Sin Lombok en `model` ni `service`
+- [ ] Sin Lombok en `domain` ni `application`
 - [ ] Ningún endpoint devuelve entidades JPA: solo DTO
 - [ ] Sin contraseñas, claves ni tokens en los archivos
 - [ ] Sin comentarios en el código, salvo Javadoc breve en clases y métodos públicos
