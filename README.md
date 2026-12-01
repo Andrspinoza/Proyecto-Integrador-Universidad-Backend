@@ -1,128 +1,106 @@
-# ¿Qué sale? — Backend
+# ¿Qué sale? — API
 
-API REST del **Sistema de Conexión y Organización de Meetups Académicos y Sociales para Estudiantes Universitarios**. Proyecto del Curso Integrador I (UTP, 2026-2).
+> **Estudiar, conocerse… o lo que salga.**
 
-## Stack
+**Sistema de Conexión y Organización de Meetups Académicos y Sociales para Estudiantes
+Universitarios.** Plataforma web exclusiva para alumnos universitarios, con correo
+institucional verificado, que permite descubrir estudiantes con gustos afines, conectar y
+convertir esa afinidad en un plan presencial.
 
-Java 21 · Spring Boot 4.1.1 · Spring Security (BCrypt + JWT) · Spring Data JPA · MySQL 8 · Maven · springdoc (Swagger).
+Este repositorio contiene la **API REST** (Spring Boot). El frontend Angular está en
+[Proyecto-Integrador-Universidad-Frontend](https://github.com/Andrspinoza/Proyecto-Integrador-Universidad-Frontend).
+
+---
+
+## Qué permite hacer
+
+| Funcionalidad | Descripción |
+|---|---|
+| Acceso universitario | Cuenta con correo de una universidad admitida, verificado con un código de 6 dígitos |
+| Sesión | Autenticación con JWT y contraseñas con BCrypt |
+| Perfil | Nombre real, carrera, ciclo, sede, intereses, habilidades, foto y visibilidad |
+| Descubrir | Sugerencias de todas las universidades ordenadas por preferencia y afinidad |
+| Conexiones | Solicitud y aceptación (*match*) |
+| Mensajes | Chat privado en tiempo real entre estudiantes conectados |
+| Llamadas | Voz y video con WebRTC entre estudiantes conectados |
+| Planes presenciales | Para dos o grupales, con fecha, lugar y cupo |
+| Comunidades | Publicaciones y chat en tiempo real de cada comunidad |
+| Moderación | Reportes y bloqueo entre estudiantes |
+| Premium | Campus por 30 días con Culqi (tarjeta o Yape), en modo de pruebas |
+
+---
 
 ## Arquitectura
 
-MVC con capa DAO, principios SOLID y desarrollo guiado por pruebas (TDD).
+Diseño por capas guiado por el dominio, con CQRS en la capa de aplicación.
 
-```
-controller   recibe las peticiones HTTP y delega
-service      reglas de negocio (interfaces + impl)
-dao          acceso a datos tras una interfaz (+ dao.jpa)
-model        entidades y enumeraciones
-dto          objetos que viajan por la API
-mapper       conversión entre modelo y DTO
-security     autenticación, JWT y autorización
-config       configuración de la aplicación
-exception    excepciones y manejo de errores
-util         utilidades
+```text
+  interfaces  ──►  application  ──►  domain  ◄──  infrastructure
+  (REST, WS)       (casos de uso)    (reglas)      (JPA · MySQL · correo · pagos)
 ```
 
-- **MVC:** los controladores REST reciben la petición, los servicios aplican las reglas y el modelo guarda el estado; el frontend Angular es la vista.
-- **DAO:** cada servicio depende de una interfaz `XxxDao`; la implementación con Spring Data vive aparte en `dao.jpa`.
-- **SOLID:** un servicio por caso de uso, dependencias hacia interfaces y DAO pequeños.
-- **TDD:** cada regla nace con su prueba; en el historial, `test(...)` en rojo aparece antes que `feat(...)`.
+| Capa | Responsabilidad |
+|---|---|
+| `interfaces` | Controllers REST, recursos (DTO) y assemblers |
+| `application` | Comandos, consultas y sus manejadores |
+| `domain` | Agregados, entidades, objetos de valor, eventos y contratos de repositorio |
+| `infrastructure` | Entidades JPA, repositorios Spring Data, mappers, adapters y servicios externos |
 
-## Requisitos
+Módulos: `iam`, `profiles`, `connections`, `meetups`, `messaging`, `communities`,
+`moderation`, `subscriptions`, `calls` y `notifications`, más el núcleo compartido `shared`.
 
-- JDK 21
-- MySQL 8 en `localhost:3306`
+---
 
-## Variables de entorno
+## Tecnologías
 
-| Variable | Obligatoria | Uso |
-|---|---|---|
-| `JWT_SECRET` | sí | Secreto para firmar los tokens; mínimo 32 caracteres. La aplicación no arranca sin él. |
-| `DB_PASSWORD` | sí | Contraseña del usuario de MySQL. |
-| `DB_USERNAME` | no | Usuario de MySQL; por defecto `root`. |
-| `DB_PORT` | no | Puerto de MySQL; por defecto `3306`. |
-| `CORS_ORIGENES` | no | Orígenes permitidos; por defecto `http://localhost:4200`. |
+| Área | Tecnología |
+|---|---|
+| Backend | Java 21 · Spring Boot 4.1.1 · Spring Web MVC · Spring Data JPA · Spring Security |
+| Tiempo real | WebSocket con STOMP · WebRTC |
+| Base de datos | MySQL 8 · H2 (pruebas) |
+| API | Swagger / OpenAPI |
+| Pruebas | JUnit 5 · Mockito · `@DataJpaTest` · MockMvc · Postman |
+| Infraestructura | Docker · Nginx · GitHub Actions · Terraform · Ansible |
 
-Ninguna contraseña ni clave se guarda en el repositorio.
+---
 
 ## Cómo ejecutarlo
 
-```bash
-export JWT_SECRET="una-clave-larga-de-al-menos-32-caracteres"
-export DB_PASSWORD="la-clave-de-tu-mysql"
-./mvnw spring-boot:run
-```
-
-La base `quesale` se crea sola. Con la propiedad `app.sembrar-datos=true` (activa por defecto) se cargan las universidades de Lima y los catálogos de intereses y habilidades la primera vez.
-
-- Swagger: <http://localhost:8080/swagger-ui.html>
-- Documento OpenAPI: <http://localhost:8080/v3/api-docs>
-
-## Pruebas
+**Requisitos:** JDK 21, MySQL 8 (instalado o con Docker) y Git.
 
 ```bash
-./mvnw clean test
+git clone https://github.com/Andrspinoza/Proyecto-Integrador-Universidad-Backend.git
+cd Proyecto-Integrador-Universidad-Backend
+./mvnw test
+docker compose up -d
+JWT_SECRET="una-clave-local-de-al-menos-32-caracteres" ./mvnw spring-boot:run
 ```
 
-Las pruebas usan H2 en memoria. Cubren los DAO, los servicios con Mockito y los endpoints con MockMvc y seguridad real.
+En Windows se usa `mvnw.cmd`. Las pruebas no necesitan MySQL. Si la contraseña de tu MySQL no
+es `root`, pásala en `DB_PASSWORD`.
 
-## Javadoc
-
-```bash
-./mvnw javadoc:javadoc
-```
-
-El sitio se genera en `target/reports/apidocs`.
-
-## Endpoints
-
-Todos requieren el encabezado `Authorization: Bearer <token>`, salvo los marcados como públicos.
-
-| Método y ruta | Descripción |
+| Recurso | URL |
 |---|---|
-| `POST /api/v1/auth/registro` | Registro con correo institucional (público) |
-| `POST /api/v1/auth/login` | Inicio de sesión (público) |
-| `GET /api/v1/auth/yo` | Usuario autenticado |
-| `GET /api/v1/universidades` | Universidades disponibles (público) |
-| `GET /api/v1/catalogos/intereses` · `/habilidades` | Catálogos para el perfil |
-| `GET · PUT /api/v1/perfil/yo` | Perfil propio |
-| `GET /api/v1/estudiantes/{id}/perfil` | Perfil de otro estudiante (vista reducida si es privado) |
-| `GET /api/v1/estudiantes` | Búsqueda por universidad, carrera, ciclo, interés y habilidad |
-| `POST · GET /api/v1/meetups` | Crear y listar meetups |
-| `GET /api/v1/meetups/mios` | Meetups que organizo |
-| `GET · PUT /api/v1/meetups/{id}` | Consultar y modificar (solo el organizador modifica) |
-| `POST /api/v1/meetups/{id}/cancelar` | Cancelar (solo el organizador) |
-| `POST /api/v1/meetups/{id}/participaciones` | Solicitar participar |
-| `DELETE /api/v1/meetups/{id}/participaciones/yo` | Retirarme |
-| `GET /api/v1/meetups/{id}/participantes` | Participantes (solo el organizador) |
-| `GET /api/v1/meetups/{id}/participantes/exportar` | Excel de participantes (solo el organizador) |
-| `POST /api/v1/participaciones/{id}/aprobar` · `/rechazar` | Resolver una solicitud (solo el organizador) |
-| `GET /api/v1/participaciones/mias` | Meetups en los que participo |
-| `POST · GET /api/v1/conexiones` | Enviar solicitud y listar contactos |
-| `GET /api/v1/conexiones/recibidas` · `/enviadas` | Solicitudes pendientes |
-| `POST /api/v1/conexiones/{id}/aceptar` · `/rechazar` · `/cancelar` | Responder o cancelar |
+| Swagger UI | http://localhost:8080/swagger-ui.html |
+| OpenAPI | http://localhost:8080/v3/api-docs |
 
-## Seguridad
+Para levantar la API sin MySQL y con datos de ejemplo, ver [`scripts/dev`](scripts/dev/README.md).
 
-- Contraseñas con hash BCrypt; nunca se devuelven ni se registran.
-- Token JWT firmado con HS256, sesión sin estado y roles `ESTUDIANTE` y `ADMINISTRADOR`.
-- Respuesta idéntica ante cualquier credencial inválida.
-- El correo debe pertenecer al dominio de la universidad elegida.
-- La autorización se aplica en el servidor: solo el organizador modifica, cancela, resuelve solicitudes y exporta.
-- Los perfiles privados solo muestran nombre y universidad a otros estudiantes.
-- Las celdas del Excel que podrían interpretarse como fórmula se neutralizan.
-- CORS limitado a los orígenes configurados.
+---
 
-## Librerías
+## Documentación
 
-| Librería | Uso |
+| Archivo | Contenido |
 |---|---|
-| Logback | `logback-spring.xml`: consola, archivo rotativo, registro de auditoría e id de petición |
-| Guava | `Preconditions` en el JWT y el Excel; `ImmutableList` en las respuestas |
-| Apache Commons | `commons-lang3` (`StringUtils`) y `commons-collections4` (`CollectionUtils`) |
-| Apache POI | Exportación de participantes a `.xlsx` |
+| [`infra/README.md`](infra/README.md) | Despliegue y servidores |
+| [`docs/autenticacion-jwt.md`](docs/autenticacion-jwt.md) | Autenticación |
+| [`docs/api`](docs/api) | Colecciones de Postman |
 
-## Repositorios
+---
 
-- Backend: este repositorio.
-- Frontend: `Proyecto-Integrador-Universidad-Frontend`.
+## Cómo trabajamos
+
+- Ramas `main` y `dev`. Los cambios entran a `main` con Pull Request y *merge commit*.
+- Un commit por cambio lógico, en español.
+
+Proyecto académico. No es un sistema oficial de ninguna universidad.
