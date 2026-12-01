@@ -23,6 +23,32 @@ jobs:
           chmod +x mvnw
           ./mvnw -B clean test
 
+      - name: Publicar cobertura
+        uses: actions/upload-artifact@v4
+        with:
+          name: cobertura-jacoco
+          path: target/site/jacoco
+
+  seguridad:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Construir la imagen
+        run: docker build -t quesale-api:ci .
+
+      - name: Revisar vulnerabilidades de la imagen
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.69.3 image \
+            --severity HIGH,CRITICAL --ignore-unfixed --exit-code 0 quesale-api:ci
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.69.3 image \
+            --severity CRITICAL --ignore-unfixed --exit-code 1 quesale-api:ci
+
+      - name: Revisar secretos y configuraciones del repositorio
+        run: |
+          docker run --rm -v "$PWD:/repo" aquasec/trivy:0.69.3 fs --scanners secret --exit-code 1 /repo
+          docker run --rm -v "$PWD:/repo" aquasec/trivy:0.69.3 config --severity HIGH,CRITICAL --exit-code 0 /repo
+
   infra:
     runs-on: ubuntu-latest
     steps:
@@ -45,6 +71,13 @@ jobs:
           terraform init -backend=false
           terraform fmt -check
           terraform validate
+
+      - name: Validar scripts, monitoreo y alertas
+        run: |
+          for script in infra/maintenance/*.sh; do bash -n "$script"; done
+          cp infra/monitoring/.env.example infra/monitoring/.env
+          docker compose -f infra/monitoring/docker-compose.yml config --quiet
+          docker run --rm -v "$PWD/infra/monitoring:/etc/prometheus:ro" --entrypoint promtool prom/prometheus:v3.1.0 check rules /etc/prometheus/alertas.yml
 
       - name: Validar Kustomize
         run: |
