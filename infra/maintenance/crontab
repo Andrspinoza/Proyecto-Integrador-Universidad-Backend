@@ -1,0 +1,7 @@
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+*/5 * * * * root /opt/quesale/maintenance/healthcheck.sh >> /var/log/quesale/healthcheck.log 2>&1
+0 3 * * * root /opt/quesale/maintenance/backup.sh >> /var/log/quesale/backup.log 2>&1
+30 3 * * 0 root /opt/quesale/maintenance/verify-backup.sh >> /var/log/quesale/backup.log 2>&1
+0 4 * * 0 root /opt/quesale/maintenance/cleanup.sh >> /var/log/quesale/cleanup.log 2>&1

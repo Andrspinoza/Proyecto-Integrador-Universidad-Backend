@@ -92,6 +92,7 @@ Para levantar la API sin MySQL y con datos de ejemplo, ver [`scripts/dev`](scrip
 
 | Archivo | Contenido |
 |---|---|
+| [`docs/README.md`](docs/README.md) | Índice del proyecto final: pruebas, seguridad, despliegue, monitoreo y mantenimiento |
 | [`infra/README.md`](infra/README.md) | Despliegue y servidores |
 | [`docs/autenticacion-jwt.md`](docs/autenticacion-jwt.md) | Autenticación |
 | [`docs/api`](docs/api) | Colecciones de Postman |
