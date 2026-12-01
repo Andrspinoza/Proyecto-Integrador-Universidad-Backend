@@ -51,6 +51,18 @@ El trabajo `seguridad` de `.github/workflows/ci.yml`:
 Las 12 restantes están en herramientas de desarrollo (`@angular/cli`, `@angular/build` y sus
 dependencias): no forman parte de lo que se publica. Corregirlas exige cambiar de versión mayor.
 
+## Reporte: revisión de la imagen Docker con Trivy (1-dic-2026)
+
+| Librería | Versión con fallas | Hallazgos | Versión corregida |
+|---|---|---|---|
+| `tomcat-embed-core` | 11.0.24 | 4 críticos (CVE-2026-65182, 65637, 65905, 68525) | 11.0.25 |
+| `jackson-core` y `jackson-databind` 2 | 2.21.5 | Altos (CVE-2026-89407, 89425, 68497, 91776, 91777) | 2.21.7 |
+| `jackson-core` y `jackson-databind` 3 | 3.1.5 | Los mismos cinco | 3.1.7 |
+| Sistema operativo de la imagen | Ubuntu | 0 | — |
+
+En total, 14 hallazgos: 4 críticos y 10 altos. La primera ejecución del CI falló por los
+críticos; se corrigieron las versiones en `pom.xml` y se repitieron las pruebas (738, sin fallos).
+
 ## Observaciones levantadas
 
 | Hallazgo | Riesgo | Corrección |
